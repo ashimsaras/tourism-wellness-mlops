@@ -1,0 +1,108 @@
+name: Tourism Wellness Package MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "models/**"        # model commits by the bot must not retrigger the pipeline
+      - "**.md"
+  workflow_dispatch:       # allow manual runs from the Actions tab
+
+permissions:
+  contents: write          # lets the workflow push the trained model to main
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # ---------- Job 1: register and validate the dataset ----------
+  data-registration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate and register dataset
+        run: python model_building/data_register.py
+
+  # ---------- Job 2: clean, split, publish splits as an artifact ----------
+  data-preparation:
+    needs: data-registration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Clean data and create train/test split
+        run: python model_building/prep.py
+      - name: Upload train/test splits
+        uses: actions/upload-artifact@v4
+        with:
+          name: processed-data
+          path: data/processed/
+          retention-days: 7
+
+  # ---------- Job 3: tune, track, evaluate, commit best model ----------
+  model-training:
+    needs: data-preparation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Download train/test splits
+        uses: actions/download-artifact@v4
+        with:
+          name: processed-data
+          path: data/processed/
+      - name: Train, tune and evaluate model (MLflow tracking)
+        run: python model_building/train.py
+      - name: Upload MLflow tracking DB and model
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-experiments
+          path: |
+            mlflow.db
+            mlruns/
+            models/
+      - name: Commit best model to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f models/best_model.joblib models/metrics.json
+          if git diff --staged --quiet; then
+            echo "No model changes to commit"
+          else
+            git commit -m "Update trained model [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+  # ---------- Job 4: verify the app works with the committed model ----------
+  deployment-check:
+    needs: model-training
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main        # pick up the model commit from the previous job
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install deployment dependencies
+        run: pip install -r deployment/requirements.txt
+      - name: Smoke-test Streamlit app
+        run: python deployment/smoke_test.py

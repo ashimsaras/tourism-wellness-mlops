@@ -1,0 +1,7 @@
+__pycache__/
+.ipynb_checkpoints/
+data/processed/
+mlflow.db
+mlruns/
+# models/ is produced and committed by the GitHub Actions pipeline only
+models/

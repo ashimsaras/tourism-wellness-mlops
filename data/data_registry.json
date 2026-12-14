@@ -1,0 +1,30 @@
+{
+  "dataset": "data/tourism.csv",
+  "rows": 4128,
+  "columns": [
+    "Unnamed: 0",
+    "CustomerID",
+    "ProdTaken",
+    "Age",
+    "TypeofContact",
+    "CityTier",
+    "DurationOfPitch",
+    "Occupation",
+    "Gender",
+    "NumberOfPersonVisiting",
+    "NumberOfFollowups",
+    "ProductPitched",
+    "PreferredPropertyStar",
+    "MaritalStatus",
+    "NumberOfTrips",
+    "Passport",
+    "PitchSatisfactionScore",
+    "OwnCar",
+    "NumberOfChildrenVisiting",
+    "Designation",
+    "MonthlyIncome"
+  ],
+  "target": "ProdTaken",
+  "positive_rate": 0.1931,
+  "missing_values": 0
+}
