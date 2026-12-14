@@ -1,0 +1,20 @@
+{
+  "best_params": {
+    "learning_rate": 0.1,
+    "max_depth": 7,
+    "n_estimators": 200,
+    "subsample": 0.8
+  },
+  "best_cv_f1": 0.7683083852367797,
+  "train_accuracy": 1.0,
+  "train_precision": 1.0,
+  "train_recall": 1.0,
+  "train_f1": 1.0,
+  "train_roc_auc": 1.0,
+  "test_accuracy": 0.9427148194271482,
+  "test_precision": 0.8920863309352518,
+  "test_recall": 0.8,
+  "test_f1": 0.8435374149659864,
+  "test_roc_auc": 0.9614794902429311,
+  "mlflow_run_id": "662edb5160c6423a9e78a8c38927f482"
+}
